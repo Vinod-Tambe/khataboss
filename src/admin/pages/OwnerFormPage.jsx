@@ -59,6 +59,8 @@ const OwnerFormPage = () => {
   const [ownStartDate, setOwnStartDate] = useState(todayDateInputValue());
   const [ownExpiryDate, setOwnExpiryDate] = useState('');
   const [ownLoginType, setOwnLoginType] = useState('Online');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     const loadCatalog = async () => {
@@ -296,11 +298,47 @@ const OwnerFormPage = () => {
             <>
               <div className="col-md-4">
                 <label className="form-label">Password *</label>
-                <input type="password" className="form-control" name="own_password" value={formData.own_password} onChange={handleChange} required />
+                <div className="input-group">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="form-control"
+                    name="own_password"
+                    value={formData.own_password}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
+                  </button>
+                </div>
               </div>
               <div className="col-md-4">
                 <label className="form-label">Confirm Password *</label>
-                <input type="password" className="form-control" name="own_confirm_password" value={formData.own_confirm_password} onChange={handleChange} required />
+                <div className="input-group">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    className="form-control"
+                    name="own_confirm_password"
+                    value={formData.own_confirm_password}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  >
+                    <i className={`bi ${showConfirmPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
+                  </button>
+                </div>
               </div>
             </>
           )}
