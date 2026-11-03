@@ -1,26 +1,55 @@
 import Swal from 'sweetalert2';
 
+function isAppDarkTheme() {
+  const root = document.documentElement;
+  return (
+    root.getAttribute('data-bs-theme') === 'dark' ||
+    root.getAttribute('data-theme') === 'dark' ||
+    root.getAttribute('data-theme') === 'brand-dark'
+  );
+}
+
 /**
- * SweetAlert confirm box
- * @param {string} message - The confirmation message
- * @returns {Promise<boolean>} - Resolves to true if confirmed, false otherwise
+ * Themed confirmation dialog (SweetAlert2).
+ * @param {string} message - Body text
+ * @param {object} [options]
+ * @param {string} [options.title]
+ * @param {string} [options.confirmButtonText]
+ * @param {string} [options.cancelButtonText]
+ * @param {string} [options.icon]
+ * @param {string} [options.confirmButtonClass]
+ * @param {string} [options.cancelButtonClass]
+ * @returns {Promise<boolean>}
  */
-export function ConfirmAlert(message) {
-    const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-    return Swal.fire({
-        title: 'Are you sure?',
-        text: message,
-        icon: 'warning',
-        showCancelButton: true,
-        background: isDark ? '#2b3035' : '#fff',
-        color: isDark ? '#f8f9fa' : '#545454',
-        customClass: {
-            confirmButton: 'btn btn-primary btn-hover',
-            cancelButton: 'btn btn-danger btn-hover ms-2',
-        },
-        confirmButtonText: 'Continue',
-        cancelButtonText: 'Cancel'
-    }).then((result) => {
-        return result.isConfirmed;
-    });
+export function ConfirmAlert(message, options = {}) {
+  const isDark = isAppDarkTheme();
+  const {
+    title = 'Are you sure?',
+    confirmButtonText = 'Continue',
+    cancelButtonText = 'Cancel',
+    icon = 'warning',
+    confirmButtonClass = 'btn btn-primary btn-hover px-4',
+    cancelButtonClass = 'btn btn-danger btn-hover ms-2 px-4',
+  } = options;
+
+  return Swal.fire({
+    title,
+    text: message,
+    icon,
+    showCancelButton: true,
+    reverseButtons: true,
+    focusCancel: true,
+    background: isDark ? '#2d2d44' : '#fff',
+    color: isDark ? '#f8f9fa' : '#545454',
+    customClass: {
+      popup: 'confirm-alert-popup',
+      title: 'confirm-alert-title',
+      htmlContainer: 'confirm-alert-text',
+      confirmButton: confirmButtonClass,
+      cancelButton: cancelButtonClass,
+    },
+    buttonsStyling: false,
+    confirmButtonText,
+    cancelButtonText,
+  }).then((result) => result.isConfirmed);
 }

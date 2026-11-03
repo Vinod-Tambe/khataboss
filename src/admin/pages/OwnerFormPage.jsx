@@ -58,6 +58,7 @@ const OwnerFormPage = () => {
   const [initialPlanUuid, setInitialPlanUuid] = useState('');
   const [ownStartDate, setOwnStartDate] = useState(todayDateInputValue());
   const [ownExpiryDate, setOwnExpiryDate] = useState('');
+  const [ownLoginType, setOwnLoginType] = useState('Online');
 
   useEffect(() => {
     const loadCatalog = async () => {
@@ -100,6 +101,7 @@ const OwnerFormPage = () => {
         setInitialPlanUuid(planUuid);
         setOwnStartDate(toDateInputValue(owner.own_start_date) || todayDateInputValue());
         setOwnExpiryDate(toDateInputValue(owner.own_expiry_date));
+        setOwnLoginType(owner.own_login_type || 'Online');
         setFormData({
           ...emptyForm,
           own_first_name: owner.own_first_name || '',
@@ -179,6 +181,7 @@ const OwnerFormPage = () => {
     });
 
     if (!isEdit) {
+      payload.append('own_login_type', ownLoginType);
       if (selectedPlanUuid) {
         payload.append('plan_uuid', selectedPlanUuid);
       } else {
@@ -202,7 +205,7 @@ const OwnerFormPage = () => {
         toast.success('Owner updated successfully.');
       } else {
         await createOwner(payload);
-        toast.success('Owner created successfully. Tenant database initialized.');
+        toast.success('Owner created successfully.');
       }
       navigate('/admin/owners/grid');
     } catch (error) {
@@ -228,7 +231,7 @@ const OwnerFormPage = () => {
           <p className="text-muted mb-0">
             {isEdit
               ? 'Update owner profile details'
-              : 'Create a new owner account and dedicated tenant database'}
+              : 'Create a new owner account'}
           </p>
         </div>
         <Link to="/admin/owners/grid" className="btn btn-outline-secondary">
@@ -261,6 +264,19 @@ const OwnerFormPage = () => {
           <div className="col-md-4">
             <label className="form-label">Login ID *</label>
             <input className="form-control" name="own_login_id" value={formData.own_login_id} onChange={handleChange} required disabled={isEdit} />
+          </div>
+          <div className="col-md-4">
+            <label className="form-label">Owner login type *</label>
+            <select
+              className="form-select"
+              value={ownLoginType}
+              onChange={(e) => setOwnLoginType(e.target.value)}
+              disabled={isEdit}
+              required
+            >
+              <option value="Online">Online</option>
+              <option value="Offline">Offline</option>
+            </select>
           </div>
           <div className="col-md-4">
             <label className="form-label">Email *</label>

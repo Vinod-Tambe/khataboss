@@ -6,9 +6,12 @@ import DashboardCharts from '../../../components/home/DashboardCharts'
 import { getOwnerDashboard } from '../../../api/dashboardApi'
 import { getFirmsDropdown } from '../../../api/firmApi'
 import { useSelector } from 'react-redux'
+import { needsLocalTenantSetup } from '../../../utils/localTenantSetup'
 import '../../../css/Home.css'
 
 const HomePage = () => {
+  const user = useSelector((state) => state.auth.user);
+  const setupPending = needsLocalTenantSetup(user);
   const [firms, setFirms] = useState([]);
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +33,13 @@ const HomePage = () => {
   }, []);
 
   useEffect(() => {
+    if (setupPending) {
+      setLoading(false);
+      setDashboard(null);
+      setError(null);
+      return;
+    }
+
     const fetchDashboard = async () => {
       setLoading(true);
       setError(null);
@@ -50,12 +60,12 @@ const HomePage = () => {
     };
 
     fetchDashboard();
-  }, [selectedFirmId]);
+  }, [selectedFirmId, setupPending]);
 
   return (
     <div className="dashboard-page">
       <AnnouncementPopup />
-      {error && (
+      {!setupPending && error && (
         <div className="alert alert-warning py-2 mb-3" role="alert">
           {error}
         </div>

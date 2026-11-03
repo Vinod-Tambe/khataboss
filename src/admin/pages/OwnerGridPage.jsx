@@ -118,6 +118,7 @@ const OwnerGridPage = () => {
             .join(', ');
           const image = resolveOwnerImageUrl(owner.own_profile_img);
           const isActive = owner.own_status === 'Active';
+          const loginType = owner.own_login_type || 'Online';
 
           return (
             <div
@@ -143,6 +144,9 @@ const OwnerGridPage = () => {
                         <h5 className="card-title text-success-emphasis mb-0 fw-bold">{name}</h5>
                         <span className={`badge ${isActive ? 'bg-success' : 'bg-secondary'}`}>
                           {owner.own_status || 'Inactive'}
+                        </span>
+                        <span className={`badge ${loginType === 'Offline' ? 'bg-warning text-dark' : 'bg-primary'}`}>
+                          {loginType}
                         </span>
                       </div>
                       <p className="m-0">

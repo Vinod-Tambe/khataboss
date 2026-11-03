@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { apiBaseUrl } from '../config/appConfig';
+import { adminApiBaseUrl } from '../config/appConfig';
 
 const DEFAULT_BRANDING = {
   company_name: 'KhataBoss',
@@ -17,7 +17,7 @@ export const getPlatformBranding = async () => {
 
   if (!pendingRequest) {
     pendingRequest = axios
-      .get(`${apiBaseUrl}/admin/branding`, {
+      .get(`${adminApiBaseUrl}/admin/branding`, {
         headers: { 'ngrok-skip-browser-warning': 'true' },
       })
       .then((response) => {

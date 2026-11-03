@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { nestedRoutesProps } from '../utils/moduleRouteUtils';
 import SubscriptionExpiryLoginModal from '../components/common/SubscriptionExpiryLoginModal';
+import LocalTenantSetupModal from '../components/common/LocalTenantSetupModal';
 import IdleSessionGuard from '../components/common/IdleSessionGuard';
+import { useDispatch, useSelector } from 'react-redux';
+import { setUser } from '../store/slices/authSlice';
+import { isOwner } from '../utils/permissions';
+import { needsLocalTenantSetup } from '../utils/localTenantSetup';
 import {
   clearSubscriptionExpiryLoginNotice,
   readSubscriptionExpiryLoginNotice,
@@ -36,6 +41,7 @@ import UpdatePassword from '../components/owner/UpdatePassword';
 import KycIntegrationPage from '../components/settings/KycIntegrationPage';
 import FormCustomizationPage from '../components/settings/FormCustomizationPage';
 import AgreementCustomizationPage from '../components/settings/AgreementCustomizationPage';
+import SoftwareSettingsPage from '../components/settings/SoftwareSettingsPage';
 import PermissionRoute from './PermissionRoute';
 import OwnerOnlyRoute from './OwnerOnlyRoute';
 import SupportRoutes from '../pages/support/SupportRoutes';
@@ -44,7 +50,10 @@ import AppKeyboardShortcutsHost from '../components/common/AppKeyboardShortcutsH
 
 const MainRoutes = () => {
   const location = useLocation();
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.user);
   const [loginExpiryNotice, setLoginExpiryNotice] = useState(null);
+  const showLocalSetup = Boolean(user) && isOwner(user) && needsLocalTenantSetup(user);
 
   useEffect(() => {
     const notice = readSubscriptionExpiryLoginNotice();
@@ -73,6 +82,10 @@ const MainRoutes = () => {
         message={loginExpiryNotice?.message || ''}
         isUrgent={Boolean(loginExpiryNotice?.isUrgent)}
         onContinue={handleExpiryModalContinue}
+      />
+      <LocalTenantSetupModal
+        show={showLocalSetup}
+        onComplete={(updatedUser) => dispatch(setUser(updatedUser))}
       />
       <IdleSessionGuard />
       <Header />
@@ -288,6 +301,7 @@ const MainRoutes = () => {
                 }
               />
               <Route path="/settings/update-password" element={<UpdatePassword />} />
+              <Route path="/settings/software" element={<SoftwareSettingsPage />} />
               <Route path="/home/*" element={<HomeRoutes />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
 

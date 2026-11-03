@@ -35,6 +35,7 @@ const OwnerListPage = () => {
         own_mobile_no: owner.own_mobile_no ?? '',
         own_phone_no: owner.own_phone_no ?? '',
         own_db: owner.own_db ?? '',
+        own_login_type: owner.own_login_type ?? 'Online',
         own_status: owner.own_status ?? 'Inactive',
         own_city: owner.own_city ?? '',
         own_state: owner.own_state ?? '',
@@ -136,11 +137,26 @@ const OwnerListPage = () => {
       { key: 'own_mobile_no', title: 'Mobile', orderable: true, searchable: true },
       { key: 'own_phone_no', title: 'Phone', orderable: false, searchable: true },
       {
+        key: 'own_login_type',
+        title: 'Login type',
+        orderable: true,
+        searchable: true,
+        render: (val) => {
+          const offline = val === 'Offline';
+          return `<span class="badge ${offline ? 'bg-warning text-dark' : 'bg-primary'}">${val || 'Online'}</span>`;
+        },
+      },
+      {
         key: 'own_db',
         title: 'Database',
         orderable: true,
         searchable: true,
-        render: (val) => `<code class="text-primary">${val || '-'}</code>`,
+        render: (val, type, row) => {
+          if (row.own_login_type === 'Offline') {
+            return `<code class="text-secondary">${val || '-'}</code> <span class="text-muted small">(local)</span>`;
+          }
+          return `<code class="text-primary">${val || '-'}</code>`;
+        },
       },
       {
         key: 'own_status',

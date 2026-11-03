@@ -677,3 +677,283 @@
   line-height: 1.45;
   color: #374151;
 }
+
+/* Owner details — cloud tenant DB maintenance */
+.admin-tenant-db-panel {
+  background: var(--home-card-bg, #ffffff);
+  border: 1px solid var(--home-tooltip-border, #e2e8f0);
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="dark"] .admin-tenant-db-panel,
+[data-theme="brand-dark"] .admin-tenant-db-panel {
+  border-color: var(--app-border, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.admin-tenant-db-panel__head {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .admin-tenant-db-panel__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.admin-tenant-db-panel__title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.admin-tenant-db-panel__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #1e40af;
+  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+  font-size: 1.15rem;
+}
+
+[data-theme="dark"] .admin-tenant-db-panel__icon,
+[data-theme="brand-dark"] .admin-tenant-db-panel__icon {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.2);
+}
+
+.admin-tenant-db-panel__title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-brown, #7c2d12);
+  margin: 0 0 0.25rem;
+  line-height: 1.3;
+}
+
+.admin-tenant-db-panel__subtitle {
+  font-size: 0.8125rem;
+  color: var(--home-muted-text, #64748b);
+  margin: 0;
+  line-height: 1.45;
+  max-width: 36rem;
+}
+
+.admin-tenant-db-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  align-self: flex-start;
+}
+
+[data-theme="dark"] .admin-tenant-db-pill,
+[data-theme="brand-dark"] .admin-tenant-db-pill {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(147, 197, 253, 0.35);
+}
+
+.admin-tenant-db-pill__code {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #1d4ed8;
+  letter-spacing: 0.02em;
+}
+
+.admin-tenant-db-offline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #bae6fd;
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #0c4a6e;
+}
+
+[data-theme="dark"] .admin-tenant-db-offline-note,
+[data-theme="brand-dark"] .admin-tenant-db-offline-note {
+  background: rgba(14, 165, 233, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+}
+
+.admin-tenant-db-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .admin-tenant-db-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-tenant-db-action {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid var(--home-tooltip-border, #e2e8f0);
+  background: var(--light, #f8fafc);
+}
+
+[data-theme="dark"] .admin-tenant-db-action,
+[data-theme="brand-dark"] .admin-tenant-db-action {
+  background: rgba(15, 23, 42, 0.35);
+  border-color: var(--app-border, #475569);
+}
+
+.admin-tenant-db-action__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.admin-tenant-db-step {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-tenant-db-action__badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1rem;
+}
+
+.admin-tenant-db-action__badge--migration {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.admin-tenant-db-action__badge--seeds {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.admin-tenant-db-action__title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--layout-title-text, #0f172a);
+}
+
+.admin-tenant-db-action__text {
+  font-size: 0.8125rem;
+  color: var(--home-muted-text, #64748b);
+  margin-bottom: 0.75rem;
+  line-height: 1.45;
+}
+
+.admin-tenant-db-action__list {
+  padding-left: 1.1rem;
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--app-text, #334155);
+  opacity: 0.9;
+}
+
+.admin-tenant-db-action__list li {
+  margin-bottom: 0.3rem;
+}
+
+.btn-admin-tenant-migration {
+  width: 100%;
+  margin-top: auto;
+  font-weight: 700 !important;
+  color: #fff !important;
+  border: none !important;
+  padding: 0.55rem 1rem !important;
+  border-radius: 0.5rem !important;
+  background: var(
+    --login-gradient,
+    linear-gradient(135deg, #1e3a8a, #2563eb, #06b6d4)
+  ) !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+}
+
+.btn-admin-tenant-migration:hover:not(:disabled),
+.btn-admin-tenant-migration:focus-visible:not(:disabled) {
+  filter: brightness(1.05);
+  color: #fff !important;
+}
+
+.btn-admin-tenant-migration:disabled {
+  opacity: 0.72;
+}
+
+.btn-admin-tenant-seeds {
+  width: 100%;
+  margin-top: auto;
+  font-weight: 700 !important;
+  color: #fff !important;
+  background: #059669 !important;
+  border: 1px solid #059669 !important;
+  padding: 0.55rem 1rem !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);
+}
+
+.btn-admin-tenant-seeds:hover:not(:disabled),
+.btn-admin-tenant-seeds:focus-visible:not(:disabled) {
+  background: #047857 !important;
+  border-color: #047857 !important;
+  color: #fff !important;
+}
+
+.btn-admin-tenant-seeds:disabled {
+  opacity: 0.72;
+}
+
+.admin-tenant-db-log {
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--home-tooltip-border, #e2e8f0);
+  background: #fff;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--home-muted-text, #475569);
+}
+
+[data-theme="dark"] .admin-tenant-db-log,
+[data-theme="brand-dark"] .admin-tenant-db-log {
+  background: #1e293b;
+  border-color: var(--app-border, #475569);
+}

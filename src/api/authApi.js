@@ -15,11 +15,21 @@ export const loginWithCredentials = async (login_id, password) => {
 
     // The response data contains token and user details nested in 'data'
     const responseData = response.data.data || response.data;
+    const user = responseData.user || responseData.owner;
     return {
       success: true,
       token: responseData.token,
-      user: responseData.user || responseData.owner, // Adjust based on your API response structure
-      message: response.data.message || responseData.message || response.data.msg, 
+      user: user
+        ? {
+            ...user,
+            setup_required:
+              responseData.setup_required ?? user.setup_required,
+            tenant_ready: responseData.tenant_ready ?? user.tenant_ready,
+          }
+        : user,
+      setup_required: responseData.setup_required,
+      tenant_ready: responseData.tenant_ready,
+      message: response.data.message || responseData.message || response.data.msg,
     };
   } catch (error) {
     const message = error.response?.data?.message || error.response?.data?.msg || error.message;
@@ -73,10 +83,18 @@ export const verifyAndLogin = async (own_login_id, otp) => {
     });
     // The response data contains token and user details nested in 'data'
     const responseData = response.data.data || response.data;
+    const user = responseData.user || responseData.owner;
     return {
       success: true,
       token: responseData.token,
-      user: responseData.user || responseData.owner,
+      user: user
+        ? {
+            ...user,
+            setup_required:
+              responseData.setup_required ?? user.setup_required,
+            tenant_ready: responseData.tenant_ready ?? user.tenant_ready,
+          }
+        : user,
       message: response.data.message || responseData.message || response.data.msg,
     };
   } catch (error) {
@@ -85,12 +103,58 @@ export const verifyAndLogin = async (own_login_id, otp) => {
   }
 };
 
-export const verifyToken = async (token) => {
+export const verifyToken = async () => {
   try {
     const response = await axiosInstance.get('/auth/verify-token');
     return { valid: true, data: response.data };
   } catch (error) {
     return { valid: false };
+  }
+};
+
+export const provisionLocalTenant = async () => {
+  try {
+    const response = await axiosInstance.post('/auth/provision-local-tenant');
+    return response.data?.data || response.data;
+  } catch (error) {
+    const message = error.response?.data?.message || error.response?.data?.error || error.message;
+    throw new Error(message);
+  }
+};
+
+const LOCAL_DB_MAINTENANCE_TIMEOUT = 120000;
+
+export const applyLocalTenantMigration = async () => {
+  try {
+    const response = await axiosInstance.post(
+      '/auth/local-tenant/apply-migration',
+      {},
+      { timeout: LOCAL_DB_MAINTENANCE_TIMEOUT }
+    );
+    return {
+      data: response.data?.data,
+      message: response.data?.message,
+    };
+  } catch (error) {
+    const message = error.response?.data?.message || error.response?.data?.error || error.message;
+    throw new Error(message);
+  }
+};
+
+export const applyLocalTenantSeeds = async () => {
+  try {
+    const response = await axiosInstance.post(
+      '/auth/local-tenant/apply-seeds',
+      {},
+      { timeout: LOCAL_DB_MAINTENANCE_TIMEOUT }
+    );
+    return {
+      data: response.data?.data,
+      message: response.data?.message,
+    };
+  } catch (error) {
+    const message = error.response?.data?.message || error.response?.data?.error || error.message;
+    throw new Error(message);
   }
 };
 

@@ -1,9 +1,10 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { getMyProfile, loginWithCredentials, verifyAndLogin } from '../../api/authApi';
+import { mergeAuthUserFlags } from '../../utils/localTenantSetup';
 
-// Initial state, checking storage for existing session
+const cachedUser = JSON.parse(localStorage.getItem('user') || 'null');
 const initialState = {
-  user: JSON.parse(localStorage.getItem('user')) || null,
+  user: cachedUser ? mergeAuthUserFlags(cachedUser) : null,
   token: sessionStorage.getItem('token') || null,
   loading: false,
   loginLoading: false,
@@ -20,10 +21,10 @@ export const loginWithOtp = createAsyncThunk(
       const response = await verifyAndLogin(own_login_id, otp);
       
       if (response && response.token) {
-        // Store in respective storage
-        localStorage.setItem('user', JSON.stringify(response.user));
+        const user = mergeAuthUserFlags(response.user, response);
+        localStorage.setItem('user', JSON.stringify(user));
         sessionStorage.setItem('token', response.token);
-        return response;
+        return { ...response, user };
       } else {
         return rejectWithValue(response.message);
       }
@@ -39,10 +40,10 @@ export const login = createAsyncThunk(
       const response = await loginWithCredentials(credentials.login_id, credentials.password);
       
       if (response && response.token) {
-        // Store in respective storage
-        localStorage.setItem('user', JSON.stringify(response.user));
+        const user = mergeAuthUserFlags(response.user, response);
+        localStorage.setItem('user', JSON.stringify(user));
         sessionStorage.setItem('token', response.token);
-        return response;
+        return { ...response, user };
       } else {
         return rejectWithValue(response.message);
       }
@@ -65,8 +66,9 @@ export const fetchCurrentUser = createAsyncThunk(
       if (!response?.data) {
         return rejectWithValue(response?.message || 'Failed to load profile');
       }
-      localStorage.setItem('user', JSON.stringify(response.data));
-      return response.data;
+      const user = mergeAuthUserFlags(response.data);
+      localStorage.setItem('user', JSON.stringify(user));
+      return user;
     } catch (error) {
       return rejectWithValue(error.message);
     }

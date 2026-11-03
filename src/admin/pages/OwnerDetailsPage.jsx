@@ -26,6 +26,7 @@ import { resolveImageUrl } from '../../utils/imageHelpers';
 import { getValidatedUploadFile } from '../../utils/fileUpload';
 import OwnerModulePermissionPanel from '../components/OwnerModulePermissionPanel';
 import AdminDateInput from '../components/AdminDateInput';
+import { ConfirmAlert } from '../../components/common/ConfirmAlert';
 
 const buildEmptyModuleMap = (catalog = []) => {
   const map = {};
@@ -48,7 +49,11 @@ const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
 const formatOwnerName = (owner) =>
   [owner?.own_first_name, owner?.own_middle_name, owner?.own_last_name].filter(Boolean).join(' ');
 
-const mapOwnerToForm = (owner) => ({
+const mapOwnerToForm = (owner) => {
+  const loginType =
+    owner?.own_login_type ||
+    (String(owner?.own_db || '').startsWith('offline_') ? 'Offline' : 'Online');
+  return {
   own_first_name: owner?.own_first_name || '',
   own_middle_name: owner?.own_middle_name || '',
   own_last_name: owner?.own_last_name || '',
@@ -62,11 +67,13 @@ const mapOwnerToForm = (owner) => ({
   own_state: owner?.own_state || '',
   own_pincode: owner?.own_pincode || '',
   own_db: owner?.own_db || '',
+  own_login_type: loginType,
   own_product_key: owner?.own_product_key || '',
   own_status: owner?.own_status === 'Active',
   image: resolveImageUrl(owner?.own_profile_img) || DEFAULT_AVATAR,
   photoFile: null,
-});
+};
+};
 
 const OwnerDetailsPage = () => {
   const { uuid } = useParams();
@@ -99,6 +106,10 @@ const OwnerDetailsPage = () => {
   const [tenantDbLog, setTenantDbLog] = useState('');
 
   const ownerName = useMemo(() => formatOwnerName(formData), [formData]);
+  const isOfflineOwner = useMemo(() => {
+    if (formData.own_login_type === 'Offline') return true;
+    return String(formData.own_db || '').startsWith('offline_');
+  }, [formData.own_login_type, formData.own_db]);
 
   const syncOwnerFromApi = (owner) => {
     if (!owner) return;
@@ -366,13 +377,24 @@ const OwnerDetailsPage = () => {
   };
 
   const handleApplyTenantMigration = async () => {
+    if (isOfflineOwner) {
+      toast.error('Offline owners do not have a cloud tenant database.');
+      return;
+    }
     if (applyingMigration || !uuid) return;
     if (!formData.own_db) {
       toast.error('This owner has no tenant database.');
       return;
     }
-    const ok = window.confirm(
-      `Apply migration (Prisma db push) to database "${formData.own_db}"?\n\nThis updates tables/columns to match the current app schema. Some changes can drop data. Continue?`
+    const ok = await ConfirmAlert(
+      `This updates tables and columns on "${formData.own_db}" to match the current app schema. Some changes can drop data.`,
+      {
+        title: 'Apply migration?',
+        confirmButtonText: 'Yes, apply migration',
+        cancelButtonText: 'Cancel',
+        confirmButtonClass: 'btn btn-primary btn-hover px-4',
+        cancelButtonClass: 'btn btn-outline-secondary ms-2 px-4',
+      }
     );
     if (!ok) return;
 
@@ -390,13 +412,25 @@ const OwnerDetailsPage = () => {
   };
 
   const handleApplyTenantSeeds = async () => {
+    if (isOfflineOwner) {
+      toast.error('Offline owners do not have a cloud tenant database.');
+      return;
+    }
     if (applyingSeeds || !uuid) return;
     if (!formData.own_db) {
       toast.error('This owner has no tenant database.');
       return;
     }
-    const ok = window.confirm(
-      `Apply seeds to "${formData.own_db}"?\n\nThis refreshes permissions, templates, income accounts, and serial numbers (safe to run again).`
+    const ok = await ConfirmAlert(
+      `This refreshes permissions, templates, income accounts, and serial numbers on "${formData.own_db}". Safe to run again.`,
+      {
+        title: 'Apply seeds?',
+        confirmButtonText: 'Yes, apply seeds',
+        cancelButtonText: 'Cancel',
+        icon: 'question',
+        confirmButtonClass: 'btn btn-success px-4',
+        cancelButtonClass: 'btn btn-outline-secondary ms-2 px-4',
+      }
     );
     if (!ok) return;
 
@@ -462,7 +496,6 @@ const OwnerDetailsPage = () => {
       <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 className="admin-page-title mb-1">{ownerName || 'Owner Details'}</h2>
-          <p className="text-muted mb-0">View and manage owner profile</p>
         </div>
         <div className="d-flex gap-2">
           <Link to="/admin/owners/grid" className="btn btn-outline-secondary">
@@ -534,11 +567,16 @@ const OwnerDetailsPage = () => {
                       Login: <strong className="text-success">{formData.own_login_id}</strong>
                     </div>
                   )}
-                  {formData.own_db && (
-                    <div className="mt-1 small text-muted">
-                      DB: <code>{formData.own_db}</code>
-                    </div>
-                  )}
+                  <div className="mt-1 small text-muted">
+                    Login type:{' '}
+                    <strong>{isOfflineOwner ? 'Offline' : 'Online'}</strong>
+                    {!isOfflineOwner && formData.own_db ? (
+                      <>
+                        {' '}
+                        · DB: <code>{formData.own_db}</code>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="col">
@@ -691,8 +729,26 @@ const OwnerDetailsPage = () => {
                         <input type="text" className="form-control" value={formData.own_login_id} disabled />
                       </div>
                       <div className="col-12 col-md-6">
+                        <label className="form-label text-muted small fw-bold mb-1">Owner login type</label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          value={formData.own_login_type || 'Online'}
+                          disabled
+                        />
+                      </div>
+                      <div className="col-12 col-md-6">
                         <label className="form-label text-muted small fw-bold mb-1">Database</label>
-                        <input type="text" className="form-control" value={formData.own_db} disabled />
+                        <input
+                          type="text"
+                          className="form-control"
+                          value={
+                            isOfflineOwner
+                              ? `${formData.own_db || '—'} (assigned in master; created on owner PC at setup)`
+                              : formData.own_db || '—'
+                          }
+                          disabled
+                        />
                       </div>
                       <div className="col-12 col-md-6">
                         <label className="form-label text-muted small fw-bold mb-1">Product Key</label>
@@ -716,65 +772,130 @@ const OwnerDetailsPage = () => {
                           disabled
                         />
                       </div>
-                      <div className="col-12">
-                        <div className="border rounded p-3 bg-light">
-                          <h6 className="fw-bold text-brown mb-2">
-                            <i className="bi bi-database-gear me-2" />
-                            Tenant database maintenance
-                          </h6>
-                          <p className="small text-muted mb-3">
-                            Update this owner&apos;s tenant DB from the admin portal — no terminal commands
-                            required. Run <strong>Apply migration</strong> after schema changes; run{' '}
-                            <strong>Apply seeds</strong> to refresh permissions and default templates.
-                          </p>
-                          <div className="d-flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              className="btn btn-outline-primary"
-                              onClick={handleApplyTenantMigration}
-                              disabled={applyingMigration || applyingSeeds || !formData.own_db}
-                            >
-                              {applyingMigration ? (
-                                <>
-                                  <span className="spinner-border spinner-border-sm me-2" role="status" />
-                                  Applying migration…
-                                </>
-                              ) : (
-                                <>
-                                  <i className="bi bi-arrow-repeat me-2" />
-                                  Apply migration
-                                </>
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline-success"
-                              onClick={handleApplyTenantSeeds}
-                              disabled={applyingSeeds || applyingMigration || !formData.own_db}
-                            >
-                              {applyingSeeds ? (
-                                <>
-                                  <span className="spinner-border spinner-border-sm me-2" role="status" />
-                                  Applying seeds…
-                                </>
-                              ) : (
-                                <>
-                                  <i className="bi bi-cloud-download me-2" />
-                                  Apply seeds
-                                </>
-                              )}
-                            </button>
+                      {isOfflineOwner && (
+                        <div className="col-12">
+                          <div className="admin-tenant-db-offline-note">
+                            <i className="bi bi-pc-display-horizontal flex-shrink-0 mt-1" />
+                            <span>
+                              This owner uses a <strong>local</strong> tenant database (
+                              <code>{formData.own_db || '—'}</code>). It is created on the owner&apos;s PC at
+                              first login — not on this server. The owner runs migration and seeds under{' '}
+                              <strong>Settings → Software settings</strong> on their local app.
+                            </span>
                           </div>
+                        </div>
+                      )}
+                      {!isOfflineOwner && (
+                      <div className="col-12">
+                        <div className="admin-tenant-db-panel">
+                          <div className="admin-tenant-db-panel__head">
+                            <div className="admin-tenant-db-panel__title-wrap">
+                              <span className="admin-tenant-db-panel__icon">
+                                <i className="bi bi-database-gear" />
+                              </span>
+                              <div>
+                                <h6 className="admin-tenant-db-panel__title">
+                                  Tenant database maintenance
+                                </h6>
+                                <p className="admin-tenant-db-panel__subtitle">
+                                  Update this owner&apos;s cloud tenant database from the admin portal — no
+                                  terminal commands required.
+                                </p>
+                              </div>
+                            </div>
+                            {formData.own_db ? (
+                              <div className="admin-tenant-db-pill">
+                                <i className="bi bi-hdd-stack text-primary" />
+                                <div>
+                                  <div className="small text-muted mb-0 lh-1">Tenant DB</div>
+                                  <span className="admin-tenant-db-pill__code">{formData.own_db}</span>
+                                </div>
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div className="admin-tenant-db-actions">
+                            <div className="admin-tenant-db-action">
+                              <div className="admin-tenant-db-action__head">
+                                <span className="admin-tenant-db-step">1</span>
+                                <span className="admin-tenant-db-action__badge admin-tenant-db-action__badge--migration">
+                                  <i className="bi bi-arrow-repeat" />
+                                </span>
+                                <h6 className="admin-tenant-db-action__title mb-0">Apply migration</h6>
+                              </div>
+                              <p className="admin-tenant-db-action__text">
+                                Sync schema (Prisma db push) after app updates on the server.
+                              </p>
+                              <ul className="admin-tenant-db-action__list">
+                                <li>Run after deploying a new backend version</li>
+                                <li>Updates tables and columns on this tenant</li>
+                              </ul>
+                              <button
+                                type="button"
+                                className="btn btn-admin-tenant-migration"
+                                onClick={handleApplyTenantMigration}
+                                disabled={applyingMigration || applyingSeeds || !formData.own_db}
+                              >
+                                {applyingMigration ? (
+                                  <>
+                                    <span className="spinner-border spinner-border-sm me-2" role="status" />
+                                    Applying migration…
+                                  </>
+                                ) : (
+                                  <>
+                                    <i className="bi bi-arrow-repeat me-2" />
+                                    Apply migration
+                                  </>
+                                )}
+                              </button>
+                            </div>
+
+                            <div className="admin-tenant-db-action">
+                              <div className="admin-tenant-db-action__head">
+                                <span className="admin-tenant-db-step">2</span>
+                                <span className="admin-tenant-db-action__badge admin-tenant-db-action__badge--seeds">
+                                  <i className="bi bi-cloud-download" />
+                                </span>
+                                <h6 className="admin-tenant-db-action__title mb-0">Apply seeds</h6>
+                              </div>
+                              <p className="admin-tenant-db-action__text">
+                                Refresh default data — safe to run multiple times.
+                              </p>
+                              <ul className="admin-tenant-db-action__list">
+                                <li>Permission catalog for staff RBAC</li>
+                                <li>Message, form, and agreement templates</li>
+                                <li>Income accounts and serial numbers</li>
+                              </ul>
+                              <button
+                                type="button"
+                                className="btn btn-admin-tenant-seeds"
+                                onClick={handleApplyTenantSeeds}
+                                disabled={applyingSeeds || applyingMigration || !formData.own_db}
+                              >
+                                {applyingSeeds ? (
+                                  <>
+                                    <span className="spinner-border spinner-border-sm me-2" role="status" />
+                                    Applying seeds…
+                                  </>
+                                ) : (
+                                  <>
+                                    <i className="bi bi-cloud-download me-2" />
+                                    Apply seeds
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+
                           {tenantDbLog ? (
-                            <pre
-                              className="small mt-3 mb-0 p-2 bg-white border rounded text-secondary"
-                              style={{ maxHeight: 160, overflow: 'auto', whiteSpace: 'pre-wrap' }}
-                            >
-                              {tenantDbLog}
-                            </pre>
+                            <>
+                              <h6 className="fw-bold text-brown small mt-3 mb-2">Last run log</h6>
+                              <pre className="admin-tenant-db-log mb-0">{tenantDbLog}</pre>
+                            </>
                           ) : null}
                         </div>
                       </div>
+                      )}
                     </div>
                   )}
                 </div>

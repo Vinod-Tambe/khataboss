@@ -1,8 +1,8 @@
 import axios from 'axios';
-import { apiBaseUrl } from '../../config/appConfig';
+import { adminApiBaseUrl } from '../../config/appConfig';
 
 const adminAxiosInstance = axios.create({
-  baseURL: apiBaseUrl,
+  baseURL: adminApiBaseUrl,
   headers: {
     'Content-Type': 'application/json',
     'ngrok-skip-browser-warning': 'true',

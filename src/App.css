@@ -148,3 +148,27 @@
         display: block !important;
     }
 }
+
+/* SweetAlert2 — themed confirmation (ConfirmAlert) */
+.confirm-alert-popup {
+    border-radius: 12px !important;
+    border: 1px solid var(--app-border, #dee2e6) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15) !important;
+    padding: 0.5rem 0.25rem 1rem !important;
+}
+
+.confirm-alert-title {
+    font-weight: 700 !important;
+    color: var(--text-orange, #8b4513) !important;
+    font-size: 1.25rem !important;
+}
+
+.confirm-alert-text {
+    font-size: 0.95rem !important;
+    line-height: 1.5 !important;
+}
+
+.swal2-actions {
+    gap: 0.5rem !important;
+    margin-top: 1.25rem !important;
+}

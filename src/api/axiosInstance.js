@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { LogoutAlert } from '../components/common/LogoutAlert';
-import { apiBaseUrl } from '../config/appConfig';
+import { ownerApiBaseUrl } from '../config/appConfig';
 
 const axiosInstance = axios.create({
-  baseURL: apiBaseUrl,
+  baseURL: ownerApiBaseUrl,
   headers: {
     'Content-Type': 'application/json',
     'ngrok-skip-browser-warning': 'true',

@@ -1,12 +1,12 @@
 import axios from 'axios';
-import appConfig, { apiPublicUrl, r2PublicUrl, isCloudflareAccessEnabled } from "../config/appConfig";
+import appConfig, { ownerApiPublicUrl, r2PublicUrl, isCloudflareAccessEnabled } from "../config/appConfig";
 import { getImageDataUrl as fetchImageDataUrlFromApi } from "../api/mediaApi";
 
 /** Cloudflare R2 public URL (custom domain or R2 dev URL). */
 const R2_PUBLIC_URL = (r2PublicUrl || appConfig.r2PublicUrl || "").replace(/\/$/, "");
 
 /** Legacy backend static URL for old local uploads/ paths only */
-const LEGACY_BASE_URL = `${apiPublicUrl.replace(/\/$/, "")}/`;
+const LEGACY_BASE_URL = `${ownerApiPublicUrl.replace(/\/$/, "")}/`;
 
 export const IMAGE_BASE_URL = isCloudflareAccessEnabled() && R2_PUBLIC_URL
   ? `${R2_PUBLIC_URL}/`
@@ -94,7 +94,7 @@ export function extractStoragePathFromUrl(url) {
     return str.slice(R2_PUBLIC_URL.length).replace(/^\/+/, "");
   }
 
-  const apiOrigin = apiPublicUrl.replace(/\/$/, "");
+  const apiOrigin = ownerApiPublicUrl.replace(/\/$/, "");
   if (str.startsWith(apiOrigin)) {
     return str.slice(apiOrigin.length).replace(/^\/+/, "");
   }
@@ -251,7 +251,7 @@ export async function fetchImageDataUrl(url, storedPath = null) {
 
   if (!url) return null;
 
-  const apiOrigin = apiPublicUrl.replace(/\/$/, "");
+  const apiOrigin = ownerApiPublicUrl.replace(/\/$/, "");
   const isApiHosted =
     String(url).startsWith(apiOrigin) ||
     String(url).startsWith("/uploads/") ||

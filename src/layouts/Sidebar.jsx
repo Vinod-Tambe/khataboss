@@ -48,6 +48,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { signOutUser } from "../utils/signOut";
 import { setSelectedFirmId } from "../store/slices/firmSlice";
 import { filterMenuByPermissions, isOwner } from "../utils/permissions";
+import { canUseLocalSoftwareDbTools } from "../utils/localTenantSetup";
 import useOwnerLimits from "../hooks/useOwnerLimits";
 
 const Sidebar = () => {
@@ -325,6 +326,12 @@ const Sidebar = () => {
             icon: <FiShield />,
             anyOf: ["kyc.view", "kyc.manage"],
           },
+          {
+            label: "Software settings",
+            path: "/settings/software",
+            icon: <FiDatabase />,
+            offlineLocalDbTools: true,
+          },
           // Always allow self password update (no permission key)
           { label: "Update Password", path: "/settings/update-password", icon: <FiLock /> },
         ],
@@ -347,6 +354,7 @@ const Sidebar = () => {
       .map((item) => {
         if (!item.subItems?.length) return item;
         const subItems = item.subItems.filter((sub) => {
+          if (sub.offlineLocalDbTools && !canUseLocalSoftwareDbTools(user)) return false;
           if (sub.path === "/firm/add" && !canAddFirm) return false;
           if (sub.path === "/staff/add" && !canAddStaff) return false;
           return true;
