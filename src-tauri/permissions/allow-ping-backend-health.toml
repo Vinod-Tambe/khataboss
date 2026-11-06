@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-ping-backend-health"
+description = "Allows the main window to call ping_backend_health for local startup checks."
+commands.allow = ["ping_backend_health"]

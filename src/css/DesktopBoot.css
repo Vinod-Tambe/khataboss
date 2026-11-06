@@ -1,0 +1,54 @@
+.desktop-boot-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: linear-gradient(160deg, #f8fafc 0%, #fef3c7 45%, #f8fafc 100%);
+}
+
+[data-theme='dark'] .desktop-boot-screen,
+[data-theme='brand-dark'] .desktop-boot-screen {
+  background: linear-gradient(160deg, #1e293b 0%, #422006 40%, #1e293b 100%);
+}
+
+.desktop-boot-card {
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  padding: 2rem 1.75rem;
+  border-radius: 16px;
+  border: 1px solid var(--app-border, #e2e8f0);
+  background: var(--home-card-bg, #fff);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+}
+
+.desktop-boot-card--error {
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.desktop-boot-spinner {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.desktop-boot-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-brown, #7c2d12);
+  margin-bottom: 0.5rem;
+}
+
+.desktop-boot-text {
+  color: var(--home-muted-text, #64748b);
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+
+.desktop-boot-hint {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--home-muted-text, #64748b);
+  line-height: 1.45;
+}

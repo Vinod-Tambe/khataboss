@@ -13,13 +13,20 @@
 
 const isBrowser = typeof window !== "undefined";
 
+const isTauriDesktop =
+  isBrowser &&
+  (window.__TAURI__ != null ||
+    window.__TAURI_INTERNALS__ != null ||
+    window.location.protocol === "tauri:");
+
 const isLocalHost =
   isBrowser &&
   (window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1");
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "tauri.localhost");
 
-/** true when app runs on localhost (npm start or local build) */
-const isDevelopment = isLocalHost;
+/** true when app runs on localhost or inside the desktop (Tauri) exe */
+const isDevelopment = isLocalHost || isTauriDesktop;
 
 /** Super-admin portal API origin (master database) */
 const productionAdminApiOrigin = "https://khataboss.in";
@@ -28,6 +35,9 @@ const developmentAdminApiOrigin = "http://localhost:9000";
 /** Owner/staff portal API origin (tenant database) */
 const productionOwnerApiOrigin = "https://khataboss.in";
 const developmentOwnerApiOrigin = "http://localhost:9000";
+
+/** Local API port when running as Tauri desktop (must match Backend APP_PORT / .env) */
+const desktopBackendPort = 9000;
 
 const adminApiOrigin = isDevelopment
   ? developmentAdminApiOrigin
@@ -40,6 +50,8 @@ const ownerApiOrigin = isDevelopment
 const appConfig = {
   isDevelopment,
   isLocalHost,
+  isTauriDesktop,
+  desktopBackendPort,
 
   /** Dev server port — also set in package.json start script (PORT=3001) */
   devServerPort: 3001,

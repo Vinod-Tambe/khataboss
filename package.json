@@ -42,7 +42,9 @@
     "preview": "vite preview --port 3001",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
+    "prepare:desktop": "node scripts/prepare-desktop-bundle.mjs",
     "tauri:build": "tauri build",
+    "tauri:build:release": "tauri build",
     "clean": "rm -r -fo node_modules,build,dist",
     "audit": "npm audit --omit=dev",
     "audit:all": "npm audit"

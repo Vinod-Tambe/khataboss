@@ -5,11 +5,12 @@
   "identifier": "com.khataboss.app",
   "build": {
     "beforeDevCommand": "npm run start",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run prepare:desktop && npm run build",
     "devUrl": "http://localhost:3001",
     "frontendDist": "../build"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "Khataboss – Loan & Finance",
@@ -21,11 +22,12 @@
         "resizable": true,
         "decorations": true,
         "fullscreen": false,
-        "center": true
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost http://127.0.0.1:* http://localhost:* https://127.0.0.1:* https://localhost:* ws://127.0.0.1:* ws://localhost:*; img-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*; media-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*; font-src 'self' data: https:;"
     }
   },
   "bundle": {
@@ -37,6 +39,10 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "bundle-resources/backend/": "backend/",
+      "bundle-resources/node/": "node/"
+    }
   }
 }
