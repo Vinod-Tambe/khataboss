@@ -139,6 +139,13 @@
   --layout-sidebar-sub-active-bg: rgba(92, 174, 157, 0.22);
   --layout-sidebar-brand-text: #f8fafc;
   --layout-sidebar-brand-icon: #5cb8a5;
+  --layout-sidebar-tooltip-bg: #2d2d44;
+  --layout-sidebar-tooltip-text: #e2e8f0;
+  --layout-sidebar-tooltip-border: #5cb8a5;
+  --layout-sidebar-tooltip-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --layout-sidebar-tooltip-title-bg: #252540;
+  --layout-sidebar-tooltip-title-text: #6ee7b7;
+  --layout-sidebar-tooltip-menu-bg: #2d2d44;
   --layout-scrollbar-thumb: rgba(255, 255, 255, 0.25);
   --layout-footer-bg: #16162a;
   --layout-footer-text: #94a3b8;

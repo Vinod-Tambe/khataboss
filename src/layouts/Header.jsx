@@ -326,7 +326,7 @@ const Header = () => {
 
           <Link to="/home" className="logo-title text-decoration-none" aria-label="Go to home">
             <AppBrandLogo size={32} />
-            <h1 className="p-0 m-0">KhataBoss</h1>
+            <h1 className="header-brand-name p-0 m-0">KhataBoss</h1>
           </Link>
           {showCountdown && countdownLabel ? (
             <span

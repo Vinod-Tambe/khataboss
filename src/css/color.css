@@ -98,6 +98,13 @@
   --layout-sidebar-border: #eee;
   --layout-sidebar-active-bg: rgba(91, 79, 144, 0.1);
   --layout-sidebar-sub-active-bg: rgba(92, 174, 157, 0.1);
+  --layout-sidebar-tooltip-bg: #ffffff;
+  --layout-sidebar-tooltip-text: #3d4f4a;
+  --layout-sidebar-tooltip-border: #dee2e6;
+  --layout-sidebar-tooltip-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+  --layout-sidebar-tooltip-title-bg: #f2f4f8;
+  --layout-sidebar-tooltip-title-text: #4f9081;
+  --layout-sidebar-tooltip-menu-bg: #ffffff;
   --layout-scrollbar-thumb: rgba(0, 0, 0, 0.3);
 
   /* Login */

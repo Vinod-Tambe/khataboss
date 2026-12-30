@@ -30,14 +30,14 @@ const isDevelopment = isLocalHost || isTauriDesktop;
 
 /** Super-admin portal API origin (master database) */
 const productionAdminApiOrigin = "https://khataboss.in";
-const developmentAdminApiOrigin = "http://localhost:9000";
+const developmentAdminApiOrigin = "http://localhost:8000";
 
 /** Owner/staff portal API origin (tenant database) */
 const productionOwnerApiOrigin = "https://khataboss.in";
-const developmentOwnerApiOrigin = "http://localhost:9000";
+const developmentOwnerApiOrigin = "http://localhost:8000";
 
 /** Local API port when running as Tauri desktop (must match Backend APP_PORT / .env) */
-const desktopBackendPort = 9000;
+const desktopBackendPort = 8000;
 
 const adminApiOrigin = isDevelopment
   ? developmentAdminApiOrigin

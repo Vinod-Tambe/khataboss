@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import { Offcanvas } from "bootstrap";
@@ -51,9 +51,28 @@ import { filterMenuByPermissions, isOwner } from "../utils/permissions";
 import { canUseLocalSoftwareDbTools } from "../utils/localTenantSetup";
 import useOwnerLimits from "../hooks/useOwnerLimits";
 
+const DESKTOP_MEDIA = "(min-width: 992px)";
+const SIDEBAR_ICONS_ONLY_KEY = "khataboss-sidebar-icons-only";
+
+const readIconsOnlyPreference = () => {
+  try {
+    return localStorage.getItem(SIDEBAR_ICONS_ONLY_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 const Sidebar = () => {
   const location = useLocation();
   const [openSubmenus, setOpenSubmenus] = useState({});
+  const [iconsOnly, setIconsOnly] = useState(readIconsOnlyPreference);
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(DESKTOP_MEDIA).matches
+  );
+  const iconsOnlyActive = isDesktop && iconsOnly;
+  const [iconPopover, setIconPopover] = useState(null);
+  const hidePopoverTimerRef = useRef(null);
+  const pinnedMenuIdRef = useRef(null);
   const primaryScrollRef = useRef(null);
   const scrollbarRef = useRef(null);
   const dispatch = useDispatch();
@@ -69,6 +88,185 @@ const Sidebar = () => {
   const handleFirmChange = (e) => {
     dispatch(setSelectedFirmId(e.target.value));
   };
+
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_MEDIA);
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const wrapper = document.querySelector(".layout-wrapper");
+    if (!wrapper) return undefined;
+    wrapper.classList.toggle("layout-wrapper--sidebar-icons-only", iconsOnlyActive);
+    return () => wrapper.classList.remove("layout-wrapper--sidebar-icons-only");
+  }, [iconsOnlyActive]);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    try {
+      localStorage.setItem(SIDEBAR_ICONS_ONLY_KEY, iconsOnly ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, [iconsOnly, isDesktop]);
+
+  const clearHidePopoverTimer = useCallback(() => {
+    if (hidePopoverTimerRef.current) {
+      clearTimeout(hidePopoverTimerRef.current);
+      hidePopoverTimerRef.current = null;
+    }
+  }, []);
+
+  const clearIconPopover = useCallback(() => {
+    clearHidePopoverTimer();
+    pinnedMenuIdRef.current = null;
+    setIconPopover(null);
+  }, [clearHidePopoverTimer]);
+
+  const scheduleHideIconPopover = useCallback(() => {
+    if (pinnedMenuIdRef.current != null) return;
+    clearHidePopoverTimer();
+    hidePopoverTimerRef.current = setTimeout(() => setIconPopover(null), 220);
+  }, [clearHidePopoverTimer]);
+
+  const popoverPositionFromElement = useCallback((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    };
+  }, []);
+
+  const showLabelPopover = useCallback(
+    (event, label, icon) => {
+      if (!iconsOnlyActive || !label) return;
+      clearHidePopoverTimer();
+      pinnedMenuIdRef.current = null;
+      setIconPopover({
+        kind: "label",
+        label,
+        icon: icon ?? null,
+        ...popoverPositionFromElement(event.currentTarget),
+      });
+    },
+    [iconsOnlyActive, clearHidePopoverTimer, popoverPositionFromElement]
+  );
+
+  const openMenuPopover = useCallback(
+    (element, item, { keepPin = false } = {}) => {
+      if (!iconsOnlyActive || !item?.subItems?.length) return;
+      clearHidePopoverTimer();
+      if (!keepPin) {
+        pinnedMenuIdRef.current = null;
+      }
+      setIconPopover({
+        kind: "menu",
+        menuId: item.id,
+        label: item.label,
+        icon: item.icon ?? null,
+        subItems: item.subItems,
+        ...popoverPositionFromElement(element),
+      });
+    },
+    [iconsOnlyActive, clearHidePopoverTimer, popoverPositionFromElement]
+  );
+
+  const toggleMenuPopover = useCallback(
+    (event, item) => {
+      event.preventDefault();
+      event.stopPropagation();
+      clearHidePopoverTimer();
+      const isPinnedOpen =
+        pinnedMenuIdRef.current === item.id &&
+        iconPopover?.kind === "menu" &&
+        iconPopover.menuId === item.id;
+      if (isPinnedOpen) {
+        clearIconPopover();
+        return;
+      }
+      pinnedMenuIdRef.current = item.id;
+      openMenuPopover(event.currentTarget, item, { keepPin: true });
+    },
+    [iconPopover, clearIconPopover, clearHidePopoverTimer, openMenuPopover]
+  );
+
+  const labelPopoverHandlers = useCallback(
+    (label, icon) =>
+      iconsOnlyActive
+        ? {
+            onMouseEnter: (e) => showLabelPopover(e, label, icon),
+            onMouseLeave: scheduleHideIconPopover,
+            onFocus: (e) => showLabelPopover(e, label, icon),
+            onBlur: scheduleHideIconPopover,
+          }
+        : {},
+    [iconsOnlyActive, showLabelPopover, scheduleHideIconPopover]
+  );
+
+  const renderPopoverTitle = (popover) => (
+    <div className="sidebar-icon-popover__title">
+      {popover.icon ? (
+        <span className="sidebar-icon-popover__title-icon menu-icon" aria-hidden="true">
+          {popover.icon}
+        </span>
+      ) : null}
+      <span className="sidebar-icon-popover__title-text">{popover.label}</span>
+    </div>
+  );
+
+  const menuPopoverHandlers = useCallback(
+    (item) =>
+      iconsOnlyActive
+        ? {
+            onMouseEnter: (e) => {
+              clearHidePopoverTimer();
+              if (pinnedMenuIdRef.current === item.id) return;
+              openMenuPopover(e.currentTarget, item);
+            },
+            onMouseLeave: () => {
+              if (pinnedMenuIdRef.current === item.id) return;
+              scheduleHideIconPopover();
+            },
+          }
+        : {},
+    [iconsOnlyActive, openMenuPopover, clearHidePopoverTimer, scheduleHideIconPopover]
+  );
+
+  useEffect(() => {
+    if (!iconsOnlyActive) {
+      clearIconPopover();
+      return undefined;
+    }
+    const container = primaryScrollRef.current;
+    if (!container) return undefined;
+    const onScroll = () => clearIconPopover();
+    container.addEventListener("ps-scroll-y", onScroll);
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      container.removeEventListener("ps-scroll-y", onScroll);
+      container.removeEventListener("scroll", onScroll);
+    };
+  }, [iconsOnlyActive, clearIconPopover]);
+
+  useEffect(() => {
+    if (!iconsOnlyActive || !iconPopover) return undefined;
+    const onPointerDown = (e) => {
+      if (e.target.closest("#sidebar") || e.target.closest(".sidebar-icon-popover")) return;
+      clearIconPopover();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [iconsOnlyActive, iconPopover, clearIconPopover]);
+
+  useEffect(
+    () => () => {
+      if (hidePopoverTimerRef.current) clearTimeout(hidePopoverTimerRef.current);
+    },
+    []
+  );
 
   useEffect(() => {
     const container = primaryScrollRef.current;
@@ -107,10 +305,26 @@ const Sidebar = () => {
   }, []);
 
   const toggleSubmenu = (id) => {
-    setOpenSubmenus((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+    setOpenSubmenus((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const isIconsOnlyMenuOpen = (menuId) =>
+    iconsOnlyActive &&
+    iconPopover?.kind === "menu" &&
+    iconPopover.menuId === menuId;
+
+  const toggleSidebarWidth = () => {
+    clearIconPopover();
+    setIconsOnly((prev) => {
+      if (!prev) setOpenSubmenus({});
+      return !prev;
+    });
+  };
+
+  const handleBrandLogoClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleSidebarWidth();
   };
 
   const allMenuItems = useMemo(
@@ -394,34 +608,62 @@ const Sidebar = () => {
       {item.subItems ? (
         <>
           <div
-            className={`submenu-toggle ${openSubmenus[item.id] ? "active" : ""}`}
-            onClick={() => toggleSubmenu(item.id)}
+            className={`submenu-toggle ${
+              openSubmenus[item.id] || isIconsOnlyMenuOpen(item.id) ? "active" : ""
+            }`}
+            role="button"
+            tabIndex={0}
+            aria-label={item.label}
+            aria-expanded={Boolean(openSubmenus[item.id] || isIconsOnlyMenuOpen(item.id))}
+            onClick={(e) => {
+              if (iconsOnlyActive) {
+                toggleMenuPopover(e, item);
+                return;
+              }
+              toggleSubmenu(item.id);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              if (iconsOnlyActive) {
+                toggleMenuPopover(e, item);
+                return;
+              }
+              toggleSubmenu(item.id);
+            }}
+            {...(iconsOnlyActive ? menuPopoverHandlers(item) : {})}
           >
             <span className="submenu-toggle__main">
               <span className="menu-icon">{item.icon}</span>
               <span className="menu-label">{item.label}</span>
             </span>
-            <FiChevronDown className={`arrow ${openSubmenus[item.id] ? "rotated" : ""}`} />
+            <FiChevronDown
+              className={`arrow ${
+                openSubmenus[item.id] || isIconsOnlyMenuOpen(item.id) ? "rotated" : ""
+              }`}
+            />
           </div>
 
-          <ul className={`submenu collapse ${openSubmenus[item.id] ? "show" : ""}`}>
-            {item.subItems.map((sub, idx) => (
-              <li key={sub.path || `${item.id}-${idx}`}>
-                <NavLink
-                  to={sub.path}
-                  className={({ isActive }) => (isActive ? "active sub-active" : "")}
-                  onClick={closeSidebarOnMobile}
-                >
-                  {sub.icon ? (
-                    <span className="sub-icon" aria-hidden="true">
-                      {sub.icon}
-                    </span>
-                  ) : null}
-                  <span className="sub-label">{sub.label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          {!iconsOnlyActive ? (
+            <ul className={`submenu collapse ${openSubmenus[item.id] ? "show" : ""}`}>
+              {item.subItems.map((sub, idx) => (
+                <li key={sub.path || `${item.id}-${idx}`}>
+                  <NavLink
+                    to={sub.path}
+                    className={({ isActive }) => (isActive ? "active sub-active" : "")}
+                    onClick={closeSidebarOnMobile}
+                  >
+                    {sub.icon ? (
+                      <span className="sub-icon" aria-hidden="true">
+                        {sub.icon}
+                      </span>
+                    ) : null}
+                    <span className="sub-label">{sub.label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </>
       ) : (
         <NavLink
@@ -432,10 +674,15 @@ const Sidebar = () => {
               location.pathname.startsWith(item.activePathPrefix);
             return isActive || prefixActive ? "active" : "";
           }}
+          onMouseDown={() => {
+            if (iconsOnlyActive) clearIconPopover();
+          }}
           onClick={(e) => {
             if (item.id === "logout") handleLogout(e);
             closeSidebarOnMobile();
+            if (iconsOnlyActive) clearIconPopover();
           }}
+          {...labelPopoverHandlers(item.label, item.icon)}
         >
           <span className="menu-icon">{item.icon}</span>
           <span className="menu-label">{item.label}</span>
@@ -445,20 +692,52 @@ const Sidebar = () => {
   );
 
   return (
-    <div className="offcanvas offcanvas-start sidebar" id="sidebar" tabIndex={-1}>
+    <div
+      className={`offcanvas offcanvas-start sidebar${iconsOnlyActive ? " sidebar--icons-only" : ""}`}
+      id="sidebar"
+      tabIndex={-1}
+    >
       <div className="offcanvas-body p-0 d-flex flex-column">
         <div className="sidebar-profile sidebar-menu-border">
-          <Link
-            to="/home"
-            className="sidebar-brand text-decoration-none"
-            onClick={closeSidebarOnMobile}
-            aria-label="Go to home"
-          >
-            <AppBrandLogo size={36} />
-            <div>
-              <h1 className="fw-bold fs-4 mb-0">KhataBoss</h1>
+          {isDesktop ? (
+            <div className="sidebar-brand">
+              <button
+                type="button"
+                className="sidebar-brand-logo-btn"
+                onClick={handleBrandLogoClick}
+                aria-label={iconsOnlyActive ? "Expand sidebar" : "Show sidebar icons only"}
+                aria-expanded={!iconsOnlyActive}
+                {...labelPopoverHandlers(
+                  iconsOnlyActive ? "Expand sidebar" : "Collapse sidebar",
+                  <AppBrandLogo size={22} />
+                )}
+              >
+                <AppBrandLogo size={36} />
+              </button>
+              {!iconsOnlyActive ? (
+                <Link
+                  to="/home"
+                  className="sidebar-brand-title text-decoration-none flex-grow-1 min-w-0"
+                  onClick={closeSidebarOnMobile}
+                  aria-label="Go to home"
+                >
+                  <h1 className="fw-bold fs-4 mb-0">KhataBoss</h1>
+                </Link>
+              ) : null}
             </div>
-          </Link>
+          ) : (
+            <Link
+              to="/home"
+              className="sidebar-brand text-decoration-none"
+              onClick={closeSidebarOnMobile}
+              aria-label="Go to home"
+            >
+              <AppBrandLogo size={36} />
+              <div>
+                <h1 className="fw-bold fs-4 mb-0">KhataBoss</h1>
+              </div>
+            </Link>
+          )}
           <button
             type="button"
             className="btn-close sidebar-close-btn d-lg-none"
@@ -499,6 +778,55 @@ const Sidebar = () => {
           </div>
         </div>
       </div>
+      {iconsOnlyActive && iconPopover ? (
+        <div
+          key={
+            iconPopover.kind === "menu"
+              ? `menu-${iconPopover.menuId}`
+              : `label-${iconPopover.label}`
+          }
+          className={`sidebar-icon-popover sidebar-icon-popover--${iconPopover.kind}`}
+          role={iconPopover.kind === "menu" ? "menu" : "tooltip"}
+          aria-label={iconPopover.label}
+          style={{
+            top: `${iconPopover.top}px`,
+            left: `${iconPopover.left}px`,
+          }}
+          onMouseEnter={iconPopover.kind === "menu" ? clearHidePopoverTimer : undefined}
+          onMouseLeave={
+            iconPopover.kind === "menu"
+              ? () => {
+                  if (pinnedMenuIdRef.current != null) return;
+                  scheduleHideIconPopover();
+                }
+              : undefined
+          }
+        >
+          {renderPopoverTitle(iconPopover)}
+          {iconPopover.kind === "menu" && iconPopover.subItems?.length ? (
+            <ul className="sidebar-icon-popover__menu list-unstyled mb-0">
+              {iconPopover.subItems.map((sub, idx) => (
+                <li key={sub.path || `${iconPopover.menuId}-${idx}`}>
+                  <NavLink
+                    to={sub.path}
+                    className={({ isActive }) =>
+                      `sidebar-icon-popover__link${isActive ? " active sub-active" : ""}`
+                    }
+                    onClick={() => clearIconPopover()}
+                  >
+                    {sub.icon ? (
+                      <span className="sub-icon" aria-hidden="true">
+                        {sub.icon}
+                      </span>
+                    ) : null}
+                    <span className="sub-label">{sub.label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 };
