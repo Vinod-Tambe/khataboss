@@ -339,3 +339,185 @@
 [data-theme="dark"] .profile-documents-section__camera-video, [data-theme="brand-dark"] .profile-documents-section__camera-video{
   border-color: var(--app-border, #3d3d5c);
 }
+
+.add-loan-product-tabs__btn {
+  white-space: nowrap;
+  font-weight: 600;
+  border-radius: 8px;
+  border-width: 1px;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.add-loan-product-tabs__icon {
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+.add-loan-product-tabs__btn--jewellery {
+  --loan-tab-text: #92400e;
+  --loan-tab-active-bg: rgba(146, 64, 14, 0.1);
+}
+
+.add-loan-product-tabs__btn--personal {
+  --loan-tab-text: #1e40af;
+  --loan-tab-active-bg: rgba(30, 64, 175, 0.1);
+}
+
+.add-loan-product-tabs__btn--vehicle {
+  --loan-tab-text: #047857;
+  --loan-tab-active-bg: rgba(4, 120, 87, 0.1);
+}
+
+.add-loan-product-tabs__btn--property {
+  --loan-tab-text: #7c3aed;
+  --loan-tab-active-bg: rgba(124, 58, 237, 0.1);
+}
+
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn {
+  --bs-btn-border-color: var(--app-border, #dee2e6);
+  --bs-btn-color: var(--loan-tab-text, var(--app-text, #333));
+  --bs-btn-bg: var(--home-card-bg, #ffffff);
+  --bs-btn-hover-border-color: var(--app-border, #dee2e6);
+  --bs-btn-hover-color: var(--loan-tab-text, var(--app-text, #333));
+  --bs-btn-hover-bg: var(--bg-cust-primary, #e9eff9);
+  color: var(--loan-tab-text, var(--app-text, #333));
+  background-color: var(--home-card-bg, #ffffff);
+  border: 1px solid var(--app-border, #dee2e6);
+}
+
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn:hover,
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn:focus-visible {
+  color: var(--loan-tab-text, var(--app-text, #333));
+  background-color: var(--bg-cust-primary, #e9eff9);
+  border-color: var(--app-border, #dee2e6);
+  box-shadow: none;
+}
+
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn.is-active,
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn.is-active:hover,
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn.is-active:focus-visible {
+  --bs-btn-border-color: var(--loan-tab-text);
+  color: var(--loan-tab-text, var(--app-text, #333));
+  background-color: var(--loan-tab-active-bg, var(--bg-cust-primary, #e9eff9));
+  border: 2px solid var(--loan-tab-text);
+  box-shadow: none;
+}
+
+.add-loan-product-tabs .add-loan-product-tabs__btn.btn.is-active .add-loan-product-tabs__icon {
+  color: inherit;
+  stroke: currentColor;
+}
+
+[data-theme="dark"] .add-loan-product-tabs .add-loan-product-tabs__btn.btn,
+[data-theme="brand-dark"] .add-loan-product-tabs .add-loan-product-tabs__btn.btn {
+  --bs-btn-bg: var(--home-card-bg, #1e1e2e);
+  background-color: var(--home-card-bg, #1e1e2e);
+}
+
+/* Shared compact upload tiles (vehicle loan, customer, staff, etc.) */
+.profile-documents-section--compact {
+  --profile-doc-tile: 56px;
+  --profile-doc-col: 108px;
+  margin-top: 0.35rem !important;
+}
+
+.profile-documents-section--compact > .form-label {
+  margin-bottom: 0.35rem !important;
+  font-size: 0.9rem;
+}
+
+.profile-documents-section--compact .profile-documents-section__col--add {
+  width: var(--profile-doc-tile);
+}
+
+.profile-documents-section--compact
+  .profile-documents-section__col:not(.profile-documents-section__col--add) {
+  width: var(--profile-doc-col);
+  max-width: var(--profile-doc-col);
+}
+
+.profile-documents-section--compact .profile-documents-section__square-wrap {
+  width: var(--profile-doc-tile);
+  height: var(--profile-doc-tile);
+  margin-inline: auto;
+}
+
+.profile-documents-section--compact .profile-documents-section__square,
+.profile-documents-section--compact .profile-documents-section__square--profile-trigger,
+.profile-documents-section--compact .profile-documents-section__square--doc-trigger,
+.profile-documents-section--compact .profile-documents-section__square--add {
+  width: var(--profile-doc-tile);
+  height: var(--profile-doc-tile);
+  border-radius: 6px;
+}
+
+.profile-documents-section--compact .profile-documents-section__grid {
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.profile-documents-section--compact .profile-documents-section__square--add {
+  gap: 0;
+  padding: 0;
+}
+
+.profile-documents-section--compact .profile-documents-section__square--add i {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.profile-documents-section--compact .profile-documents-section__square--add span {
+  display: none;
+}
+
+.profile-documents-section--compact .profile-documents-section__square-upload {
+  gap: 2px;
+}
+
+.profile-documents-section--compact .profile-documents-section__square-upload i {
+  font-size: 0.95rem;
+}
+
+.profile-documents-section--compact .profile-documents-section__square-upload span {
+  display: none;
+}
+
+.profile-documents-section--compact .profile-documents-section__remove {
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  top: -5px;
+  right: -5px;
+  border-width: 1px;
+}
+
+.profile-documents-section--compact .profile-documents-section__label {
+  font-size: 0.7rem;
+}
+
+.profile-documents-section--compact .profile-documents-section__meta {
+  margin-top: 5px;
+}
+
+.profile-documents-section--compact .profile-documents-section__details {
+  width: 100%;
+  margin-top: 5px;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.4rem;
+  min-height: calc(1.5em + 0.5rem);
+  line-height: 1.25;
+  border-radius: 4px;
+}
+
+.profile-documents-section--compact .profile-documents-section__details::placeholder {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+@media (max-width: 575.98px) {
+  .profile-documents-section--compact {
+    --profile-doc-tile: 56px;
+    --profile-doc-col: 108px;
+  }
+}

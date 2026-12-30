@@ -410,7 +410,7 @@ const Daybook = () => {
         <div className="col-12 col-md-3 text-center text-md-start">
           <h3 className="text-brown fw-bold mb-0 responsive-text daybook-title">
             <i className="bi bi-journal-text me-2 responsive-text"></i>
-            DAILY DAIRY
+            DAILY DIARY
           </h3>
         </div>
 

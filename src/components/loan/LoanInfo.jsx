@@ -232,7 +232,7 @@ const resolveItemImage = (imgData) => {
 
 const ItemTable = ({ data, onImageClick }) => (
   <div className="panel-section mt-2">
-    <div className="section-header mb-2">Item Information</div>
+    <div className="section-header mb-2">Jewellery Information</div>
     <div className="table-responsive">
       <table className="table table-hover table-bordered table-striped text-center m-0">
         <thead>
@@ -924,7 +924,7 @@ const LoanMobileView = ({
 
       {showItems && (
         <>
-          <div className="loan-mobile-section-title">Item Information</div>
+          <div className="loan-mobile-section-title">Jewellery Information</div>
           <div className="loan-mobile-list">
             {loanItems.length > 0 ? (
               loanItems.map((item, idx) => (

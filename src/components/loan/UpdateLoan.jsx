@@ -881,7 +881,7 @@ const UpdateLoan = () => {
 
   const itemInformation = (
     <>
-      <h5 className="text-muted mt-3">Item Information</h5>
+      <h5 className="text-muted mt-3">Jewellery Information</h5>
       {!canUpdateFinancial && hasTransactions && (
         <div className="alert alert-warning py-1 px-2 mb-2" style={{ fontSize: '0.85rem' }}>
           Item details cannot be modified because this loan has existing transactions.

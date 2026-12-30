@@ -40,6 +40,8 @@ const ProfileDocumentsSection = ({
   onPreview,
   documentsTitle = "Documents / Other Images",
   showDocumentLabels = true,
+  documentDetailsPlaceholder = "Image details",
+  compactTiles = false,
 }) => {
   const profileInputRef = useRef(null);
   const docInputRef = useRef(null);
@@ -228,7 +230,11 @@ const ProfileDocumentsSection = ({
   const cameraTitle = optionsMode ? CAMERA_TITLES[optionsMode.type] : "Capture Image";
 
   return (
-    <div className="profile-documents-section mt-2">
+    <div
+      className={`profile-documents-section mt-2${
+        compactTiles ? " profile-documents-section--compact" : ""
+      }`}
+    >
       <label className="form-label fw-semibold mb-2 d-block">{documentsTitle}</label>
 
       <input
@@ -334,7 +340,7 @@ const ProfileDocumentsSection = ({
                 <input
                   type="text"
                   className="form-control form-control-sm border-dark profile-documents-section__details"
-                  placeholder="Image details"
+                  placeholder={documentDetailsPlaceholder}
                   value={doc.label || ""}
                   onChange={(e) => onUpdateDocument?.(index, { label: e.target.value })}
                 />

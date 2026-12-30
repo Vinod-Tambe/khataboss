@@ -14,6 +14,7 @@ import { getPurities } from '../../api/purityApi';
 import { getRates } from '../../api/rateApi';
 import useFormNavigation from '../../hooks/useFormNavigation';
 import { validateUploadFile } from '../../utils/fileUpload';
+import { getNewDocumentUploads } from '../../utils/imageHelpers';
 import ImageUploadSquare from '../common/ImageUploadSquare';
 import '../../css/ProfileDocumentsSection.css';
 import {
@@ -23,6 +24,27 @@ import {
 } from '../../utils/loanInterest';
 import FormUniqueCodeBadge from '../common/FormUniqueCodeBadge';
 import { getCustomerFirmId } from '../../utils/customerFormatters';
+import { FiLayers, FiUser, FiTruck, FiHome } from 'react-icons/fi';
+import AddLoanVehicleForm from './AddLoanVehicleForm';
+import AddLoanPropertyForm from './AddLoanPropertyForm';
+import {
+  getEmptyVehicleData,
+  validateVehicleCollateral,
+  serializeVehicleOtherInfo,
+} from './addLoanVehicleConstants';
+import {
+  getEmptyPropertyData,
+  validatePropertyCollateral,
+  serializePropertyOtherInfo,
+} from './addLoanPropertyConstants';
+
+/** UI tabs only; API still accepts girv_type secured | unsecured */
+const ADD_LOAN_PRODUCTS = [
+  { key: 'metal', label: 'Jewellery', girv_type: 'secured', Icon: FiLayers, tone: 'jewellery' },
+  { key: 'personal', label: 'Personal', girv_type: 'unsecured', Icon: FiUser, tone: 'personal' },
+  { key: 'vehicle', label: 'Vehicle', girv_type: 'secured', Icon: FiTruck, tone: 'vehicle' },
+  { key: 'property', label: 'Property', girv_type: 'secured', Icon: FiHome, tone: 'property' },
+];
 
 const AddLoan = () => {
   const navigate = useNavigate();
@@ -51,6 +73,14 @@ const AddLoan = () => {
     itemImage: null,
     imageName: '',
   });
+
+  const [loanProduct, setLoanProduct] = useState('metal');
+  const [vehicleData, setVehicleData] = useState(getEmptyVehicleData);
+  const [showVehicleRegistrationInsurance, setShowVehicleRegistrationInsurance] = useState(false);
+  const [vehicleDocuments, setVehicleDocuments] = useState([]);
+  const [propertyData, setPropertyData] = useState(getEmptyPropertyData);
+  const [showPropertyTitleRegistration, setShowPropertyTitleRegistration] = useState(false);
+  const [propertyDocuments, setPropertyDocuments] = useState([]);
 
   const [formData, setFormData] = useState({
     girv_type: 'secured',
@@ -294,7 +324,182 @@ const AddLoan = () => {
     }
   }, [dynamicPurities, firmRates, formData.items.length]);
 
-  const totalSteps = formData.girv_type === 'secured' ? 3 : 2;
+  const isSecuredFlow = formData.girv_type === 'secured';
+  const isVehicleProduct = loanProduct === 'vehicle';
+  const isPropertyProduct = loanProduct === 'property';
+  const totalSteps = isSecuredFlow ? 3 : 2;
+
+  const vehicleLtvPercent = useMemo(() => {
+    const assessed = parseFloat(vehicleData.assessedValue) || 0;
+    const principal = parseFloat(formData.girv_prin_amt) || 0;
+    if (assessed <= 0 || principal <= 0) return '';
+    return ((principal / assessed) * 100).toFixed(2);
+  }, [vehicleData.assessedValue, formData.girv_prin_amt]);
+
+  const propertyLtvPercent = useMemo(() => {
+    const assessed = parseFloat(propertyData.assessedValue) || 0;
+    const principal = parseFloat(formData.girv_prin_amt) || 0;
+    if (assessed <= 0 || principal <= 0) return '';
+    return ((principal / assessed) * 100).toFixed(2);
+  }, [propertyData.assessedValue, formData.girv_prin_amt]);
+
+  const clearDocumentPreviews = (docs) => {
+    docs.forEach((doc) => {
+      if (doc.preview?.startsWith('blob:')) URL.revokeObjectURL(doc.preview);
+    });
+  };
+
+  const selectLoanProduct = (productKey) => {
+    const product = ADD_LOAN_PRODUCTS.find((p) => p.key === productKey);
+    if (!product) return;
+    setLoanProduct(product.key);
+    setFormData((prev) => ({ ...prev, girv_type: product.girv_type }));
+    if (product.key !== 'vehicle') {
+      setVehicleData(getEmptyVehicleData());
+      setShowVehicleRegistrationInsurance(false);
+      setVehicleDocuments((prev) => {
+        clearDocumentPreviews(prev);
+        return [];
+      });
+    }
+    if (product.key !== 'property') {
+      setPropertyData(getEmptyPropertyData());
+      setShowPropertyTitleRegistration(false);
+      setPropertyDocuments((prev) => {
+        clearDocumentPreviews(prev);
+        return [];
+      });
+    }
+    if (product.key === 'vehicle') {
+      setVehicleData(getEmptyVehicleData());
+      setShowVehicleRegistrationInsurance(false);
+      setVehicleDocuments([]);
+    }
+    if (product.key === 'property') {
+      setPropertyData(getEmptyPropertyData());
+      setShowPropertyTitleRegistration(false);
+      setPropertyDocuments([]);
+    }
+    setCurrentStep(1);
+  };
+
+  const handleVehicleFieldChange = (e) => {
+    const { name, value } = e.target;
+    setVehicleData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handlePropertyFieldChange = (e) => {
+    const { name, value } = e.target;
+    setPropertyData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const validateSecuredCollateral = () => {
+    if (isVehicleProduct) {
+      return validateVehicleCollateral(vehicleData);
+    }
+    if (isPropertyProduct) {
+      return validatePropertyCollateral(propertyData);
+    }
+    const invalidItem = formData.items.find(
+      (item) =>
+        !String(item.st_item_name || '').trim() ||
+        !String(item.st_quantity || '').trim() ||
+        !String(item.st_gs_weight || '').trim() ||
+        !String(item.st_nt_weight || '').trim() ||
+        !String(item.st_valuation || '').trim()
+    );
+    if (invalidItem) {
+      return 'Please fill required fields for all items (Item Name, Qty, Gross Wt, Net Wt, Valuation)';
+    }
+    return null;
+  };
+
+  const buildVehicleItemsForSubmit = async () => {
+    const uploads = getNewDocumentUploads(vehicleDocuments);
+    const imageAttachments = [];
+    for (let index = 0; index < uploads.length; index += 1) {
+      const doc = uploads[index];
+      const imageFormData = buildItemImageFormData(doc.file);
+      const uploadRes = await uploadItemImage(imageFormData);
+      imageAttachments.push({
+        label: doc.label?.trim() || (index === 0 ? 'Vehicle photo' : `Document ${index + 1}`),
+        note: doc.note?.trim() || '',
+        path: uploadRes.data,
+      });
+    }
+    const st_image = imageAttachments[0]?.path;
+    const title = [
+      vehicleData.brand,
+      vehicleData.model,
+      vehicleData.variant,
+      vehicleData.registrationNo,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const valuation = String(vehicleData.assessedValue || '').trim();
+    return {
+      items: [
+        {
+          st_metal_type: 'GOLD',
+          st_item_name: title || 'Vehicle',
+          st_quantity: '1',
+          st_gs_weight: '1',
+          st_gs_type: 'GM',
+          st_nt_weight: '1',
+          st_nt_type: 'GM',
+          st_purity: '100',
+          st_rate: valuation,
+          st_fine_weight: '1',
+          st_valuation: valuation,
+          st_image,
+        },
+      ],
+      imageAttachments,
+    };
+  };
+
+  const buildPropertyItemsForSubmit = async () => {
+    const uploads = getNewDocumentUploads(propertyDocuments);
+    const imageAttachments = [];
+    for (let index = 0; index < uploads.length; index += 1) {
+      const doc = uploads[index];
+      const imageFormData = buildItemImageFormData(doc.file);
+      const uploadRes = await uploadItemImage(imageFormData);
+      imageAttachments.push({
+        label: doc.label?.trim() || (index === 0 ? 'Property photo' : `Document ${index + 1}`),
+        note: doc.note?.trim() || '',
+        path: uploadRes.data,
+      });
+    }
+    const st_image = imageAttachments[0]?.path;
+    const title = [
+      propertyData.propertyType,
+      propertyData.ownerName,
+      propertyData.unitPlotNo || propertyData.surveyGatCtsNo,
+    ]
+      .filter(Boolean)
+      .join(' — ');
+    const valuation = String(propertyData.assessedValue || '').trim();
+    return {
+      items: [
+        {
+          st_metal_type: 'GOLD',
+          st_item_name: title || 'Property',
+          st_quantity: '1',
+          st_gs_weight: '1',
+          st_gs_type: 'GM',
+          st_nt_weight: '1',
+          st_nt_type: 'GM',
+          st_purity: '100',
+          st_rate: valuation,
+          st_fine_weight: '1',
+          st_valuation: valuation,
+          st_image,
+        },
+      ],
+      imageAttachments,
+    };
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -451,16 +656,10 @@ const AddLoan = () => {
         return;
       }
     }
-    if (formData.girv_type === 'secured' && currentStep === 2) {
-      const invalidItem = formData.items.find(item =>
-        !String(item.st_item_name || '').trim() ||
-        !String(item.st_quantity || '').trim() ||
-        !String(item.st_gs_weight || '').trim() ||
-        !String(item.st_nt_weight || '').trim() ||
-        !String(item.st_valuation || '').trim()
-      );
-      if (invalidItem) {
-        toast.error('Please fill required fields for all items (Item Name, Qty, Gross Wt, Net Wt, Valuation)');
+    if (isSecuredFlow && currentStep === 2) {
+      const collateralError = validateSecuredCollateral();
+      if (collateralError) {
+        toast.error(collateralError);
         return;
       }
     }
@@ -480,17 +679,10 @@ const AddLoan = () => {
       return;
     }
 
-    // Validation for Secured Loans
-    if (formData.girv_type === 'secured') {
-      const invalidItem = formData.items.find(item =>
-        !String(item.st_item_name || '').trim() ||
-        !String(item.st_quantity || '').trim() ||
-        !String(item.st_gs_weight || '').trim() ||
-        !String(item.st_nt_weight || '').trim() ||
-        !String(item.st_valuation || '').trim()
-      );
-      if (invalidItem) {
-        toast.error('Please fill required fields for all items (Item Name, Qty, Gross Wt, Net Wt, Valuation)');
+    if (isSecuredFlow) {
+      const collateralError = validateSecuredCollateral();
+      if (collateralError) {
+        toast.error(collateralError);
         return;
       }
     }
@@ -522,24 +714,57 @@ const AddLoan = () => {
 
     setIsSubmitting(true);
     try {
-      // Upload item images first
-      const updatedItems = await Promise.all(
-        formData.items.map(async (item) => {
-          if (item.itemImage) {
-            const imageFormData = buildItemImageFormData(item.itemImage);
-            const uploadRes = await uploadItemImage(imageFormData);
-            // uploadRes.data contains { path, filename, mimetype, size }
-            return { ...item, st_image: uploadRes.data, itemImage: undefined };
-          }
-          return item;
-        })
-      );
+      let itemsForPayload = [];
+      let vehicleImageAttachments = [];
+      let propertyImageAttachments = [];
+      if (isVehicleProduct) {
+        const vehicleSubmit = await buildVehicleItemsForSubmit();
+        itemsForPayload = vehicleSubmit.items;
+        vehicleImageAttachments = vehicleSubmit.imageAttachments;
+      } else if (isPropertyProduct) {
+        const propertySubmit = await buildPropertyItemsForSubmit();
+        itemsForPayload = propertySubmit.items;
+        propertyImageAttachments = propertySubmit.imageAttachments;
+      } else if (isSecuredFlow) {
+        itemsForPayload = await Promise.all(
+          formData.items.map(async (item) => {
+            if (item.itemImage) {
+              const imageFormData = buildItemImageFormData(item.itemImage);
+              const uploadRes = await uploadItemImage(imageFormData);
+              return { ...item, st_image: uploadRes.data, itemImage: undefined };
+            }
+            return item;
+          })
+        );
+      }
+
+      let girv_other_info = String(formData.girv_other_info || '').trim();
+      if (isVehicleProduct) {
+        const vehicleNotes = serializeVehicleOtherInfo(
+          vehicleData,
+          showVehicleRegistrationInsurance,
+          vehicleImageAttachments
+        );
+        girv_other_info = girv_other_info
+          ? `${vehicleNotes}\n\nOther notes: ${girv_other_info}`
+          : vehicleNotes;
+      } else if (isPropertyProduct) {
+        const propertyNotes = serializePropertyOtherInfo(
+          propertyData,
+          propertyImageAttachments,
+          showPropertyTitleRegistration
+        );
+        girv_other_info = girv_other_info
+          ? `${propertyNotes}\n\nOther notes: ${girv_other_info}`
+          : propertyNotes;
+      }
 
       const payload = {
         ...formData,
-        items: updatedItems,
+        girv_other_info,
+        items: itemsForPayload,
         girv_user_id: selectedUser.user_id,
-        girv_first_int: formData.girv_first_int ? 'Y' : 'N'
+        girv_first_int: formData.girv_first_int ? 'Y' : 'N',
       };
 
       const res = await addGirvi(payload);
@@ -760,9 +985,9 @@ const AddLoan = () => {
     </>
   );
 
-  const itemInformation = (
+  const jewelleryInformation = (
     <>
-      <h5 className="text-muted mt-3">Item Information</h5>
+      <h5 className="text-muted mt-3">Jewellery Information</h5>
       <div className="table-responsive mb-3">
         <table className="table table-bordered table-hover mb-0">
           <thead>
@@ -941,6 +1166,81 @@ const AddLoan = () => {
         </table>
       </div>
     </>
+  );
+
+  const collateralInformation = isVehicleProduct ? (
+    <AddLoanVehicleForm
+      vehicleData={vehicleData}
+      onFieldChange={handleVehicleFieldChange}
+      showRegistrationInsurance={showVehicleRegistrationInsurance}
+      onToggleRegistrationInsurance={setShowVehicleRegistrationInsurance}
+      ltvPercent={vehicleLtvPercent}
+      vehicleDocuments={vehicleDocuments}
+      onAddVehicleDocument={(doc) => setVehicleDocuments((prev) => [...prev, doc])}
+      onRemoveVehicleDocument={(index) =>
+        setVehicleDocuments((prev) => {
+          const removed = prev[index];
+          if (removed?.preview?.startsWith('blob:')) URL.revokeObjectURL(removed.preview);
+          return prev.filter((_, i) => i !== index);
+        })
+      }
+      onReplaceVehicleDocument={(index, file) =>
+        setVehicleDocuments((prev) =>
+          prev.map((doc, i) =>
+            i === index
+              ? {
+                  ...doc,
+                  file,
+                  preview: URL.createObjectURL(file),
+                  isExisting: false,
+                  path: null,
+                }
+              : doc
+          )
+        )
+      }
+      onUpdateVehicleDocument={(index, patch) =>
+        setVehicleDocuments((prev) => prev.map((doc, i) => (i === index ? { ...doc, ...patch } : doc)))
+      }
+    />
+  ) : isPropertyProduct ? (
+    <AddLoanPropertyForm
+      propertyData={propertyData}
+      onFieldChange={handlePropertyFieldChange}
+      showTitleRegistrationMortgage={showPropertyTitleRegistration}
+      onToggleTitleRegistrationMortgage={setShowPropertyTitleRegistration}
+      ltvPercent={propertyLtvPercent}
+      principalAmount={formData.girv_prin_amt}
+      propertyDocuments={propertyDocuments}
+      onAddPropertyDocument={(doc) => setPropertyDocuments((prev) => [...prev, doc])}
+      onRemovePropertyDocument={(index) =>
+        setPropertyDocuments((prev) => {
+          const removed = prev[index];
+          if (removed?.preview?.startsWith('blob:')) URL.revokeObjectURL(removed.preview);
+          return prev.filter((_, i) => i !== index);
+        })
+      }
+      onReplacePropertyDocument={(index, file) =>
+        setPropertyDocuments((prev) =>
+          prev.map((doc, i) =>
+            i === index
+              ? {
+                  ...doc,
+                  file,
+                  preview: URL.createObjectURL(file),
+                  isExisting: false,
+                  path: null,
+                }
+              : doc
+          )
+        )
+      }
+      onUpdatePropertyDocument={(index, patch) =>
+        setPropertyDocuments((prev) => prev.map((doc, i) => (i === index ? { ...doc, ...patch } : doc)))
+      }
+    />
+  ) : (
+    jewelleryInformation
   );
 
   const paymentDetails = (
@@ -1146,22 +1446,28 @@ const AddLoan = () => {
         <div className="position-absolute top-0 start-0 z-1">
           <FormUniqueCodeBadge entityType="LOAN" />
         </div>
-        <div className="position-absolute top-0 end-0 d-flex align-items-center h-100 z-1">
-          <div className="btn-group" role="group">
-            <button
-              type="button"
-              className={`btn btn-sm ${formData.girv_type === 'secured' ? 'btn-primary' : 'btn-outline-primary'}`}
-              onClick={() => setFormData(prev => ({ ...prev, girv_type: 'secured' }))}
-            >
-              Secured
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${formData.girv_type === 'unsecured' ? 'btn-primary' : 'btn-outline-primary'}`}
-              onClick={() => setFormData(prev => ({ ...prev, girv_type: 'unsecured' }))}
-            >
-              Unsecured
-            </button>
+        <div className="position-absolute top-0 end-0 d-flex align-items-center h-100 z-1 ms-2">
+          <div
+            className="d-flex flex-wrap justify-content-end gap-2 add-loan-product-tabs"
+            role="group"
+            aria-label="Loan product type"
+          >
+            {ADD_LOAN_PRODUCTS.map((product) => {
+              const TabIcon = product.Icon;
+              return (
+                <button
+                  key={product.key}
+                  type="button"
+                  className={`btn btn-sm d-inline-flex align-items-center gap-1 add-loan-product-tabs__btn add-loan-product-tabs__btn--${product.tone} ${
+                    loanProduct === product.key ? 'is-active' : ''
+                  }`}
+                  onClick={() => selectLoanProduct(product.key)}
+                >
+                  <TabIcon className="add-loan-product-tabs__icon" size={15} aria-hidden />
+                  <span>{product.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
         <h4 className="card-title text-center fw-bold m-0 py-1">Add New Loan</h4>
@@ -1172,14 +1478,14 @@ const AddLoan = () => {
           <>
             {progressBar}
             {currentStep === 1 && loanInformation}
-            {currentStep === 2 && (formData.girv_type === 'secured' ? itemInformation : paymentDetails)}
-            {currentStep === 3 && formData.girv_type === 'secured' && paymentDetails}
+            {currentStep === 2 && (isSecuredFlow ? collateralInformation : paymentDetails)}
+            {currentStep === 3 && isSecuredFlow && paymentDetails}
             {navigationButtons}
           </>
         ) : (
           <>
             {loanInformation}
-            {formData.girv_type === 'secured' && itemInformation}
+            {isSecuredFlow && collateralInformation}
             {paymentDetails}
             <div className="d-grid d-md-block text-center mt-5">
               <button type="submit" className="btn btn-primary btn-lg px-5" disabled={isSubmitting}>

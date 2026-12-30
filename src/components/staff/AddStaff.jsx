@@ -468,6 +468,8 @@ const AddStaff = () => {
             </div>
 
             <ProfileDocumentsSection
+                compactTiles
+                documentDetailsPlaceholder="Details"
                 profilePreview={photoPreview}
                 onProfileFile={handleProfileFile}
                 onProfileRemove={handleProfileRemove}

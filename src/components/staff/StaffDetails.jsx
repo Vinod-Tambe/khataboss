@@ -757,6 +757,8 @@ const StaffDetails = () => {
 
                                         {activeDetailTab === 'documents' && (
                                             <ProfileDocumentsSection
+                                                compactTiles
+                                                documentDetailsPlaceholder="Details"
                                                 profilePreview={userData.image}
                                                 onProfileFile={handleProfileFile}
                                                 onProfileRemove={handleProfileRemove}

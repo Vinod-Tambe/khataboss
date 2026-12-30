@@ -414,6 +414,8 @@ const AddUser = () => {
 
             {/* Document Upload — compact row + other images below */}
             <ProfileDocumentsSection
+                compactTiles
+                documentDetailsPlaceholder="Details"
                 profilePreview={photoPreview}
                 onProfileFile={handleProfileFile}
                 onProfileRemove={handleProfileRemove}
